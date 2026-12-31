@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Pottermore：对角巷沉浸式漫游 | Diagon Alley</title>
+  <link rel="stylesheet" href="./css/pottermore.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D 渲染画布 -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- 中心魔法准星 -->
+  <div id="pm-crosshair"></div>
+
+  <!-- 顶部 HUD：位置、三进制巫师钱包与快捷工具 -->
+  <header id="pm-top-hud">
+    <div class="pm-hud-panel">
+      <div class="pm-brand-row">
+        <span class="pm-brand">✨ 3D POTTERMORE · 对角巷</span>
+        <button id="hud-house-badge" class="pm-house-pill" title="点击开启分院帽仪式">🎩 未分院</button>
+      </div>
+      <div class="pm-district">📍 当前区域：<strong id="hud-district">破釜酒吧天井（1号）</strong></div>
+      <div class="pm-quest-tip" id="hud-quest-tip">① 靠近前方发光砖墙，按 [E]/点击打开对角巷大门</div>
+    </div>
+
+    <div class="pm-hud-panel" style="text-align:right;">
+      <div class="pm-wallet-row">
+        <span class="pm-coin g">🪙 <span id="hud-galleons">0</span> 加隆</span>
+        <span class="pm-coin s">⚪ <span id="hud-sickles">12</span> 西可</span>
+        <span class="pm-coin k">🟤 <span id="hud-knuts">15</span> 纳特</span>
+        <span class="pm-coin pts">🏆 学院分 <span id="hud-points">0</span></span>
+        <span class="pm-coin">📜 清单 <span id="hud-checklist">0/8</span></span>
+      </div>
+      <div class="pm-toolbar">
+        <select id="pm-quick-jump" class="pm-select" title="幻影移形直达店铺">
+          <option value="">⚡ 幻影移形直达店铺…</option>
+        </select>
+        <button class="pm-tool-btn" id="btn-trunk">🧳 行李箱 [B]</button>
+        <button class="pm-tool-btn" id="btn-potions">⚗️ 熬药台 [P]</button>
+        <button class="pm-tool-btn" id="btn-sorting">🎩 分院仪式</button>
+        <button class="pm-tool-btn" id="btn-daynight">🌙 切换星夜</button>
+        <button class="pm-tool-btn" id="btn-mute">🔊 魔法音效</button>
+        <button class="pm-tool-btn" id="btn-fps" title="锁定鼠标获得沉浸式 FPS 视角，按 ESC 退出">🎯 锁定视角</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 左下角活点小地图 -->
+  <aside id="pm-map-wrap">
+    <div class="pm-map-title">🗺️ 活点街区图</div>
+    <canvas id="pm-minimap" width="144" height="196"></canvas>
+    <div class="pm-map-legend">
+      <span>🔴 你</span>
+      <span>🔵 路人</span>
+      <span>🟡 光球</span>
+    </div>
+  </aside>
+
+  <!-- 底部中央：交互提示、Buff 状态与 4 格咒语栏 -->
+  <div id="pm-bottom-center">
+    <div id="pm-interact-prompt"></div>
+    <div id="pm-buff-bar"></div>
+    <div id="pm-spell-bar"></div>
+  </div>
+
+  <!-- 右下角简洁操作指南 -->
+  <div id="pm-controls-hint">
+    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 行走 · <kbd>Shift</kbd> 疾行</div>
+    <div><strong>鼠标拖拽</strong> 或 <kbd>锁定视角</kbd> 环顾四周</div>
+    <div><kbd>E</kbd> / <strong>点击</strong> 敲砖、进店、与路人搭话</div>
+    <div><kbd>1</kbd>-<kbd>4</kbd> 施放咒语 · <kbd>B</kbd> 行李箱 · <kbd>P</kbd> 熬药 · <kbd>H</kbd> 拍照模式</div>
+  </div>
+
+  <!-- 顶部浮动魔法提示 -->
+  <div id="pm-toast-host"></div>
+
+  <!-- 羊皮纸风主弹窗 -->
+  <div id="pm-modal-backdrop">
+    <div id="pm-modal-box"></div>
+  </div>
+
+  <!-- 欢迎开场浮层 -->
+  <div id="pm-welcome-overlay">
+    <div class="pm-welcome-card">
+      <h1>✨ 欢迎来到 3D 对角巷</h1>
+      <p>
+        你正站在伦敦查令十字街<strong>破釜酒吧后院天井</strong>。口袋里揣着几枚银西可、50 英镑麻瓜纸币，以及古灵阁 687 号金库钥匙。<br/>
+        敲击前方“上三横二”的魔法墙砖，步入熙熙攘攘的 3D 对角巷与幽暗翻倒巷吧！
+      </p>
+      <div class="pm-feature-pills">
+        <span>🚶 3D 自由行走 · 20 座官方店铺</span>
+        <span>🧙 34+ 活络路人 & 高空送信猫头鹰</span>
+        <span>🏦 古灵阁取款 & 1G=17S=493K 消费</span>
+        <span>🪄 魔杖 × 书籍 × 魔药 × 宠物全互通</span>
+        <span>✨ 14 个 Pottermore 发光记忆光球</span>
+      </div>
+      <button class="pm-start-btn" id="btn-start-journey">🪄 踏入魔法世界</button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
